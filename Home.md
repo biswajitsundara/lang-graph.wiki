@@ -3,7 +3,7 @@ LangGraph is an open-source framework for building stateful, multi-agent AI appl
 * Represents AI workflows as a graph of connected nodes
 * where each node performs an operation and transitions to the next node.
 
-### The problem
+### 1. The problem
 The Simple Chains (lang chain)
 ```console
 Input -> Step 1 -> Step 2 -> Step 3 -> Output
@@ -13,7 +13,7 @@ Input -> Step 1 -> Step 2 -> Step 3 -> Output
 * No conditional routing, so we can't go from step1 to step3 based on conditions
 * Incase anything goes wrong and it crashes, we loose all the progress
  
-### The solution
+### 2. The solution
 The solution is lang graph.
 ```console
 A -----> B -------> C
@@ -25,14 +25,7 @@ A -----> B -------> C
 * Cycles and loops:  and then loop back to node B
 * Every node carries a persistent state
 
-
-### 1. Benefits of LangGraph?
-* **Cyclical Workflows**: LangGraph supports loops. This allows the AI agents to plan, execute, review their work, and retry tasks if they fail.
-* **State Management**: provides built-in, persistent memory across the entire workflow, preventing agents from losing context mid-task.
-* **Multi-Agent Systems**: It acts as an agent orchestrator, coordinating multiple AI agents to collaborate and accomplish a common objective.
-* **Human-in-the-Loop**: We can pause the execution, let a human review or edit an AI’s draft, and resume the process based on approval
-
-### 2. Why LangGraph?
+### 3. Core features
 * Make decisions
 * Call multiple tools
 * Retry if something fails
@@ -40,7 +33,49 @@ A -----> B -------> C
 * Loop until a task is complete
 * Coordinate multiple AI agents
 
-### 3. LangGraph Usecase
+## LangGraph Features
+
+### 1. Key Features
+* Durable State: Survive crashes, resumes from checkpoint
+* Built in persistence: SQLite, Postgres - no custom DB code
+* Human in the loop: First class interrupt/resume support
+* Production ready: Companies like Uber, Linkedin are using this in production
+
+### 2. The three pillars
+1. State : What the agent knows/tracks
+2. Nodes: Functions that process state
+3. Edges: Connections between nodes
+
+```console
+// StateGraph
+
+define state ---------> Create graph -----------> Add nodes --------------------> Add edges --------------> Compile
+AgentState(TypedDict)   StateGraph(AgentState)    graph.add_node("process", fn)   graph.add_edge(START,..)  app = graph.compile()
+
+
+//State Definition
+current_step: str     -> replaced each time (old -> new)
+
+messages: Annotated[list, add_messages] -> values accumulated [a]+[b] -> [a,b]
+
+token_count: Annotated[int, operator.add] -> numbers sum 5+3 -> 8
+
+```
+
+### 1. Benefits of LangGraph?
+* **Cyclical Workflows**: LangGraph supports loops. This allows the AI agents to plan, execute, review their work, and retry tasks if they fail.
+* **State Management**: provides built-in, persistent memory across the entire workflow, preventing agents from losing context mid-task.
+* **Multi-Agent Systems**: It acts as an agent orchestrator, coordinating multiple AI agents to collaborate and accomplish a common objective.
+* **Human-in-the-Loop**: We can pause the execution, let a human review or edit an AI’s draft, and resume the process based on approval
+
+
+### 3. Real world Usecases
+* Customer support bot -> Handles ticket creation, escalation, follow up
+* Research agent -> Searches, evaluates, iterates until satisfied
+* Code review -> Analyzes, suggests, re checks after changes
+* Approval workflows -> Workflows keeping human in loop even after multiple days
+
+#### Example
 Let's say the user says `Book me the cheapest flight from Bangalore to Delhi for tomorrow.`
 * One agent understands the request, another searches for flights, another compares prices, 
 * another handles booking, another processes payment, and another sends the confirmation.
