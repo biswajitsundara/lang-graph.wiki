@@ -1,100 +1,128 @@
-## What is LangGraph?
+## 1. What is LangGraph?
 LangGraph is an open-source framework for building stateful, multi-agent AI applications.
 * Represents AI workflows as a graph of connected nodes
 * where each node performs an operation and transitions to the next node.
 
-### 1. The problem
+### I. The problem
 The Simple Chains (lang chain)
-```console
+```text
 Input -> Step 1 -> Step 2 -> Step 3 -> Output
 ```
-* The problem is it can't loop back
-* No state between steps, so step2 doesn't know what happened at step 1
-* No conditional routing, so we can't go from step1 to step3 based on conditions
-* Incase anything goes wrong and it crashes, we loose all the progress
+* **No loops** – Once a step is completed, the workflow cannot return to a previous step.
+* **No shared state** – Each step has limited awareness of what happened in earlier steps (step 3 doesn't know what happened in step 1)
+* **No conditional routing** – The workflow always follows the same path and cannot skip or branch based on conditions (we can't go from step1 to step3 based on conditions)
+* **Limited fault tolerance** – If the workflow fails midway, progress may be lost unless additional recovery mechanisms are implemented.
  
-### 2. The solution
-The solution is lang graph.
-```console
-A -----> B -------> C
-         | (condition)
+### II. The solution
+LangGraph models an AI application as a graph of connected nodes instead of a fixed sequence.
+
+```text
+      ┌───────────────┐
+      │               ▼
+A ───► B ───────────► C
+      │
+      │ (Condition)
+      ▼
+      D
+      │
+      └──────────────► B
+```
+- **Conditional routing** – Choose the next node based on the current state or execution result (from B -> D )
+- **Cycles and loops** – Return to previous nodes to retry or continue processing until a task is completed. (from D -> loop back to B)
+- **Persistent state** – Maintain shared state throughout the workflow, allowing every node to access and update relevant information.
+- **Resilient execution** – Track workflow progress so execution can be resumed or recovered more effectively after failures.
+
+
+## 2. LangGraph Features
+
+### I. Key Features
+- **Durable State** – Survives crashes and resumes execution from the last checkpoint.
+- **Built-in Persistence** – Supports persistence with databases such as SQLite and PostgreSQL without requiring custom database code.
+- **Human-in-the-Loop** – Provides first-class support for pausing workflows, waiting for human input, and resuming execution.
+- **Production Ready** – Used in production by organizations such as Uber and LinkedIn.
+
+### II. The three pillars
+- **State:** Represents the shared data that the workflow tracks and updates throughout execution.
+
+- **Nodes:** Functions that perform specific tasks by reading and updating the state.
+
+- **Edges:** Connections between nodes that define the execution flow, including sequential steps, conditional routing, and loops.
+
+```python
+# 1. State Definition
+class AgentState(TypedDict):  #Define the shared state
+    ...
+         │
          ▼
-         D (loop back to B)
+# 2. Create StateGraph
+graph = StateGraph(AgentState)
+         │
+         ▼
+
+# 3. Add nodes
+graph.add_node("process", process_fn)
+         │
+         ▼
+
+# 4. Add Edges
+graph.add_edge(START, "process") #Connect the nodes
+         │
+         ▼
+
+# 5. Compile the graph
+app = graph.compile()
 ```
-* Conditional routing: From node B, based on the condition it can come to node D
-* Cycles and loops:  and then loop back to node B
-* Every node carries a persistent state
-
-### 3. Core features
-* Make decisions
-* Call multiple tools
-* Retry if something fails
-* Remember previous steps
-* Loop until a task is complete
-* Coordinate multiple AI agents
-
-## LangGraph Features
-
-### 1. Key Features
-* Durable State: Survive crashes, resumes from checkpoint
-* Built in persistence: SQLite, Postgres - no custom DB code
-* Human in the loop: First class interrupt/resume support
-* Production ready: Companies like Uber, Linkedin are using this in production
-
-### 2. The three pillars
-1. State : What the agent knows/tracks
-2. Nodes: Functions that process state
-3. Edges: Connections between nodes
-
-```console
-// StateGraph
-
-define state ---------> Create graph -----------> Add nodes --------------------> Add edges --------------> Compile
-AgentState(TypedDict)   StateGraph(AgentState)    graph.add_node("process", fn)   graph.add_edge(START,..)  app = graph.compile()
+### III. State Definition Examples
+| Field | Behavior |
+|--------|----------|
+| `current_step: str` | **Replaced** each time the value is updated. |
+| `messages: Annotated[list, add_messages]` | **Appended** to the existing list (`[a] + [b] → [a, b]`). |
+| `token_count: Annotated[int, operator.add]` | **Accumulated** by summing values (`5 + 3 → 8`). |
 
 
-//State Definition
-current_step: str     -> replaced each time (old -> new)
+## 3. Real world Usecases
+- **Customer Support Bot** – Handles ticket creation, retrieves customer information, escalates issues when needed, and follows up until the issue is resolved.
+- **Research Agent** – Searches multiple sources, evaluates the results, refines its search, and iterates until it finds a satisfactory answer.
+- **Code Review Agent** – Reviews code, identifies issues, suggests improvements, and re-validates the code after changes are made.
+- **Approval Workflows** – Manages multi-step approval processes with human-in-the-loop support, allowing workflows to pause for hours or days and resume from where they left off.
 
-messages: Annotated[list, add_messages] -> values accumulated [a]+[b] -> [a,b]
+### Example: Travel Booking Agent
+Suppose a user asks:
 
-token_count: Annotated[int, operator.add] -> numbers sum 5+3 -> 8
+> **"Book me the cheapest flight from Bangalore to Delhi for tomorrow."**
 
+Instead of relying on a single AI prompt, LangGraph orchestrates multiple specialized agents:
+- One agent understands the user's request.
+- Another searches for available flights.
+- Another compares prices and selects the best option.
+- Another requests user confirmation.
+- Another books the ticket.
+- Another sends the booking confirmation.
+
+Each agent updates the **shared state**, and LangGraph determines which agent should execute next based on the current state and the outcome of the previous step.
+
+```text
+Step 1 → Understand Request
+Step 2 → Search Flights
+Step 3 → Compare Prices
+Step 4 → Ask for Confirmation
+Step 5 → Book Ticket
+Step 6 → Send Confirmation
 ```
 
-### 1. Benefits of LangGraph?
-* **Cyclical Workflows**: LangGraph supports loops. This allows the AI agents to plan, execute, review their work, and retry tasks if they fail.
-* **State Management**: provides built-in, persistent memory across the entire workflow, preventing agents from losing context mid-task.
-* **Multi-Agent Systems**: It acts as an agent orchestrator, coordinating multiple AI agents to collaborate and accomplish a common objective.
-* **Human-in-the-Loop**: We can pause the execution, let a human review or edit an AI’s draft, and resume the process based on approval
+### Conditional Routing Example
 
+Suppose no flights are available.
 
-### 3. Real world Usecases
-* Customer support bot -> Handles ticket creation, escalation, follow up
-* Research agent -> Searches, evaluates, iterates until satisfied
-* Code review -> Analyzes, suggests, re checks after changes
-* Approval workflows -> Workflows keeping human in loop even after multiple days
+Instead of terminating the workflow, LangGraph routes the execution to an alternative path.
 
-#### Example
-Let's say the user says `Book me the cheapest flight from Bangalore to Delhi for tomorrow.`
-* One agent understands the request, another searches for flights, another compares prices, 
-* another handles booking, another processes payment, and another sends the confirmation.
-* Each agent updates the shared state, and LangGraph decides which agent should execute next based on the outcome of the previous step.
-```console
-Step 1 → Understand request
-Step 2 → Check flight API
-Step 3 → Find cheapest flights
-Step 4 → Ask user to confirm
-Step 5 → Book ticket
-Step 6 → Send confirmation
-```
-* Let's say while searching the flight, the flights are not available, it will go for alternative option
-```console
-Search Flight
+```text
+Search Flights
       │
 Flight Available?
  ┌────┴────┐
- Yes      No
+ │         │
+Yes        No
  │          │
  ▼          ▼
 Book     Search Alternative
@@ -105,48 +133,82 @@ Book     Search Alternative
          Yes         No
           │           │
           ▼           ▼
- Ask User      End with Message
+ Ask User    End with Message
 ```
-### 4. What is Graph?
-A graph is simply a collection of nodes connected by edges.
 
-* Node = one task
-* Edge = tells the AI where to go next
 
-```console
-START
-   │
-   ▼
-Understand Question
-   │
-   ▼
-Is more information needed?
+## 5. LangChain vs. LangGraph
+
+### I. Workflow Model
+
+**LangChain**
+- Built around **chains**, where data flows sequentially from one step to the next using LCEL.
+- Best suited for **predictable, linear workflows** that do not require looping or branching.
+
+```text
+Input → Step A → Step B → Step C → Output
+```
+
+**LangGraph**
+- Built around **graphs** composed of **nodes**, **edges**, and a **shared state**.
+- Supports **conditional routing**, **loops**, **dynamic execution paths**, and **multi-agent orchestration**.
+- Can retry failed steps, revisit previous nodes, or route execution based on the current state.
+
+```text
+        ┌───────────────┐
+        │               ▼
+A ───► B ───────────► C
       │
-  ┌───┴────┐
- Yes      No
-  │         │
-Search    Answer
-  │         │
-  └────┬────┘
-       ▼
-      END
+      ▼
+      D
+      │
+      └──────────────► B
 ```
 
-### 5. LangChain vs LangGraph?
-* Workflow Model
-    * **LangChain** is built around chains, data flows sequentially from step A -> step B -> step C using LCEL
-    * Works best for predictable single flow tasks where we don't need to stop and loop back
-    * **LangGraph** is built around graphs composed of nodes, edges, and a central state
-    * supports loops, conditional branching, and dynamic re-routing.
-    * retry a failed step, reflect on its output, or route tasks back and forth dynamically.
-* State Management
-   * **LangChain** handles memory in a liner fashion (passing previous messages/inputs along the chain)
-   * **LangGraph** Uses centralized state management so every node can inspect and update persistent state dictionary
-* Human in Loop
-   * **LangChain** It's difficult to pause and resume
-   * **LangGraph** supports checkpointing, time travel (rewinding execution), and human-in-the-loop pauses 
-   * (e.g., stopping for human approval before executing a sensitive action)
-* Summary
-  * Use lang chain when - simple chains, one shot Q&A, RAG pipelines, no loops needed, prototype phase
-  * Use lang graph when  - stateful workflows, multi turn agents, self correcting loops, human in loop, production agents
 
+
+### II. State Management
+
+**LangChain**
+- Manages memory by passing previous inputs or messages through the chain.
+- Suitable for simple conversational memory and linear workflows.
+
+**LangGraph**
+- Uses a **centralized shared state**.
+- Every node can read and update the state, making it ideal for complex, stateful workflows.
+
+
+
+### III. Human-in-the-Loop
+
+**LangChain**
+- Pausing and resuming execution requires custom implementation and is not a built-in capability.
+
+**LangGraph**
+- Provides built-in support for:
+  - Checkpointing
+  - Pause and resume
+  - Human approval workflows
+  - Time travel (rewinding execution to a previous checkpoint)
+
+For example, a workflow can pause to wait for a manager's approval before executing a sensitive action and resume later from the same point.
+
+
+### IV. Summary
+
+### Use **LangChain** when:
+
+- Building simple sequential workflows
+- One-shot question answering
+- Basic RAG pipelines
+- No loops or conditional routing are required
+- Rapid prototyping
+
+### Use **LangGraph** when:
+
+- Building stateful AI applications
+- Coordinating multiple AI agents
+- Implementing conditional routing and loops
+- Creating self-correcting workflows
+- Supporting human-in-the-loop approvals
+- Developing production-grade AI agents
