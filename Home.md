@@ -196,7 +196,7 @@ For example, a workflow can pause to wait for a manager's approval before execut
 
 ### IV. Summary
 
-### Use **LangChain** when:
+#### Use **LangChain** when:
 
 - Building simple sequential workflows
 - One-shot question answering
@@ -204,7 +204,7 @@ For example, a workflow can pause to wait for a manager's approval before execut
 - No loops or conditional routing are required
 - Rapid prototyping
 
-### Use **LangGraph** when:
+#### Use **LangGraph** when:
 
 - Building stateful AI applications
 - Coordinating multiple AI agents
