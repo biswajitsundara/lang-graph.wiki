@@ -75,6 +75,18 @@ Search    Answer
 ```
 
 ### 3. LangChain vs LangGraph?
-* LangChain is built around chains, data flows sequentially from step A -> step B -> step C using LCEL
-* Works best for 
+* Workflow Model
+    * **LangChain** is built around chains, data flows sequentially from step A -> step B -> step C using LCEL
+    * Works best for predictable single flow tasks where we don't need to stop and loop back
+    * **LangGraph** is built around graphs composed of nodes, edges, and a central state
+    * supports loops, conditional branching, and dynamic re-routing.
+    * retry a failed step, reflect on its output, or route tasks back and forth dynamically.
+* State Management
+   * **LangChain** handles memory in a liner fashion (passing previous messages/inputs along the chain)
+   * **LangGraph** Uses centralized state management so every node can inspect and update persistent state dictionary
+* Human in Loop
+   * **LangChain** It's difficult to pause and resume
+   * **LangGraph** supports checkpointing, time travel (rewinding execution), and human-in-the-loop pauses 
+   * (e.g., stopping for human approval before executing a sensitive action)
+
 
