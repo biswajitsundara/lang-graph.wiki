@@ -74,7 +74,7 @@ Search    Answer
       END
 ```
 
-### 3. LangChain vs LangGraph?
+### 5. LangChain vs LangGraph?
 * Workflow Model
     * **LangChain** is built around chains, data flows sequentially from step A -> step B -> step C using LCEL
     * Works best for predictable single flow tasks where we don't need to stop and loop back
