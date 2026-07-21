@@ -3,6 +3,29 @@ LangGraph is an open-source framework for building stateful, multi-agent AI appl
 * Represents AI workflows as a graph of connected nodes
 * where each node performs an operation and transitions to the next node.
 
+### The problem
+The Simple Chains (lang chain)
+```console
+Input -> Step 1 -> Step 2 -> Step 3 -> Output
+```
+* The problem is it can't loop back
+* No state between steps, so step2 doesn't know what happened at step 1
+* No conditional routing, so we can't go from step1 to step3 based on conditions
+* Incase anything goes wrong and it crashes, we loose all the progress
+ 
+### The solution
+The solution is lang graph.
+```console
+A -----> B -------> C
+         | (condition)
+         ▼
+         D (loop back to B)
+```
+* Conditional routing: From node B, based on the condition it can come to node D
+* Cycles and loops:  and then loop back to node B
+* Every node carries a persistent state
+
+
 ### 1. Benefits of LangGraph?
 * **Cyclical Workflows**: LangGraph supports loops. This allows the AI agents to plan, execute, review their work, and retry tasks if they fail.
 * **State Management**: provides built-in, persistent memory across the entire workflow, preventing agents from losing context mid-task.
@@ -88,5 +111,7 @@ Search    Answer
    * **LangChain** It's difficult to pause and resume
    * **LangGraph** supports checkpointing, time travel (rewinding execution), and human-in-the-loop pauses 
    * (e.g., stopping for human approval before executing a sensitive action)
-
+* Summary
+  * Use lang chain when - simple chains, one shot Q&A, RAG pipelines, no loops needed, prototype phase
+  * Use lang graph when  - stateful workflows, multi turn agents, self correcting loops, human in loop, production agents
 
