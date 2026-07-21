@@ -86,7 +86,7 @@ app = graph.compile()
 - **Code Review Agent** – Reviews code, identifies issues, suggests improvements, and re-validates the code after changes are made.
 - **Approval Workflows** – Manages multi-step approval processes with human-in-the-loop support, allowing workflows to pause for hours or days and resume from where they left off.
 
-### Example: Travel Booking Agent
+### I. Example: Travel Booking Agent
 Suppose a user asks:
 
 > **"Book me the cheapest flight from Bangalore to Delhi for tomorrow."**
@@ -110,7 +110,7 @@ Step 5 → Book Ticket
 Step 6 → Send Confirmation
 ```
 
-### Conditional Routing Example
+### II. Conditional Routing Example
 
 Suppose no flights are available.
 
@@ -137,7 +137,7 @@ Book     Search Alternative
 ```
 
 
-## 5. LangChain vs. LangGraph
+## 4. LangChain vs. LangGraph
 
 ### I. Workflow Model
 
